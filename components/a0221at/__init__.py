@@ -9,12 +9,14 @@ from esphome.const import (
 )
 
 DEPENDENCIES = ["uart"]
-CODEOWNERS = ["@davidelolli"]  # Metti il tuo username GitHub
+AUTO_LOAD = ["sensor"]
 
 a0221at_ns = cg.esphome_ns.namespace("a0221at")
-A0221ATSensor = a0221at_ns.class_("A0221ATSensor", sensor.Sensor, cg.Component, uart.UARTDevice)
+A0221ATSensor = a0221at_ns.class_(
+    "A0221ATSensor", sensor.Sensor, cg.Component, uart.UARTDevice
+)
 
-CONFIG_SCHEMA = (
+CONFIG_SCHEMA = cv.All(
     sensor.sensor_schema(
         A0221ATSensor,
         unit_of_measurement=UNIT_MILLIMETER,
@@ -22,11 +24,18 @@ CONFIG_SCHEMA = (
         device_class=DEVICE_CLASS_DISTANCE,
         state_class=STATE_CLASS_MEASUREMENT,
     )
-    .extend(uart.UART_DEVICE_SCHEMA)
+    .extend(
+        {
+            cv.GenerateID(): cv.declare_id(A0221ATSensor),
+        }
+    )
     .extend(cv.COMPONENT_SCHEMA)
+    .extend(uart.UART_DEVICE_SCHEMA)
 )
 
+
 async def to_code(config):
-    var = await sensor.new_sensor(config)
+    var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
+    await sensor.register_sensor(var, config)
     await uart.register_uart_device(var, config)
